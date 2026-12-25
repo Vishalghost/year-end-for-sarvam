@@ -87,3 +87,13 @@ createSarvam(config, deps?): {
 - While a call is `talking`, `offer` holds the supplier's asking prices, which may be above the limit.
 - `checkWording` refuses unknown Latin-letter words in Hindi, Tamil and Telugu.
 - A supplier who refuses every counter can estimate the limit: the last counter is 2% below it. Bhav never says it.
+
+## `src/server/session`
+
+- `Session.create(...)` then `start()`. It owns the calls, the approval and the view the screens show.
+- A turn is hear, understand, decide, word, speak. The negotiation moves on only when Bhav starts to speak; more words before that restart the turn with everything said.
+- The greeting, "who are you", read-back, hold and order are always prewritten. The model words the rest.
+- An interrupted read-back cannot be agreed to: it is read again.
+- An approval is refused while the supplier has said something that is not answered yet.
+- No voice is bought for a call nobody is listening to.
+- Simulated suppliers' prices come from fixed demo prices, or for other goods from the model's guess. Neither sees the owner's limit.

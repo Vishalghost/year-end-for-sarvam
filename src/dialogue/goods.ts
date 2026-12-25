@@ -42,7 +42,7 @@ export const KIRANA_GOODS: readonly KiranaGood[] = [
   good('Rava', 'सूजी', 'ரவை', 'రవ్వ', 45, ['sooji', 'suji', 'semolina', 'rawa']),
   good('Besan', 'बेसन', 'கடலை மாவு', 'శనగ పిండి', 90, ['gram flour']),
   good('Poha', 'पोहा', 'அவல்', 'అటుకులు', 55, ['aval', 'flattened rice']),
-  good('Toor dal', 'तूर दाल', 'துவரம் பருப்பு', 'కందిపప్పు', 140, [
+  good('Toor dal', 'तूर दाल', 'துவரம் பருப்பு', 'కందిపప్పు', 128, [
     'tur dal',
     'arhar dal',
     'toor dhal',
@@ -64,7 +64,7 @@ export const KIRANA_GOODS: readonly KiranaGood[] = [
     'सूरजमुखी तेल',
     'சூரியகாந்தி எண்ணெய்',
     'సన్‌ఫ్లవర్ నూనె',
-    135,
+    130,
     ['sunflower'],
     'litre',
   ),

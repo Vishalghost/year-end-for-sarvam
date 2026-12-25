@@ -22,6 +22,8 @@ export type EngineEvent =
   | { type: 'heard'; understood: Understood }
   | { type: 'silence' }
   | { type: 'supplier-left' }
+  /** The call has run as long as it may. */
+  | { type: 'time-up' }
   | { type: 'owner-chose' }
   | { type: 'owner-passed' };
 
@@ -499,6 +501,8 @@ export function next(
       return spoken(draft, { type: 'greet' });
     case 'supplier-left':
       return spoken(draft, end(draft, 'supplier-left'));
+    case 'time-up':
+      return spoken(draft, end(draft, 'too-long'));
     case 'owner-passed':
       return spoken(draft, end(draft, 'not-chosen'));
     case 'owner-chose':
