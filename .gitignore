@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+*.tsbuildinfo
+.DS_Store
+# Secrets
+.env
+.env.*
+!.env.example
+# Test audio, spending log, notes
+private/
