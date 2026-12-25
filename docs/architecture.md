@@ -77,3 +77,13 @@ createSarvam(config, deps?): {
   spentToday(): number;  // since midnight in India
 }
 ```
+
+## Joining the engine to the rest
+
+- If `next` returns the same `state` object it was given, nothing happened: do not speak the move.
+- Pass only complete totals from other suppliers as `bestOtherTotalPaise`.
+- `ask delivery-date` must say `deliverBy`, because a plain "yes" is recorded as that date. Asked a second time, it means their date is late.
+- In a read-back or confirmation, `available: false` means "not in this offer". Do not name that item.
+- While a call is `talking`, `offer` holds the supplier's asking prices, which may be above the limit.
+- `checkWording` refuses unknown Latin-letter words in Hindi, Tamil and Telugu.
+- A supplier who refuses every counter can estimate the limit: the last counter is 2% below it. Bhav never says it.
