@@ -304,6 +304,17 @@ function record(
   const dispute = (key: string) => {
     state.asked[key] = Math.max(1, state.asked[key] ?? 0);
   };
+  // "No, I can't do 54" repeats our numbers; it is not an offer of 54. If only some of several
+  // prices are repeated, those are the ones being agreed to.
+  const counters = pending?.type === 'counter' ? pending.prices : [];
+  const refusal =
+    answer === 'no' &&
+    counters.every(({ itemId, pricePaise }) =>
+      heard.items.some(
+        (entry) =>
+          entry.itemId === itemId && unitPrice(entry, limitOf(state, itemId)) === pricePaise,
+      ),
+    );
   const priceHeard = new Set<string>();
   const qualityHeard = new Set<string>();
 
@@ -325,12 +336,9 @@ function record(
     }
     if (!mentionsPrice(entry)) continue;
     const price = unitPrice(entry, wanted);
-    // "No, I can't do 54" repeats our number; it is not an offer of 54.
-    const echo =
-      answer === 'no' &&
-      pending?.type === 'counter' &&
-      pending.prices.some((p) => p.itemId === item.itemId && p.pricePaise === price);
-    if (echo) continue;
+    if (refusal && counters.some((p) => p.itemId === item.itemId && p.pricePaise === price)) {
+      continue;
+    }
     priceHeard.add(item.itemId);
     item.available = true;
     item.pricePaise = price;

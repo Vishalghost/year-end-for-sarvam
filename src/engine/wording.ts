@@ -11,12 +11,15 @@ const MAX_LENGTH = 600;
 const list = (text: string) => text.trim().split(/\s+/).map(normalize);
 
 /** Exact match, or for Indic words a match of the start, which covers case endings. */
-function matcher(words: string) {
+function matcher(words: string, except = '') {
   const entries = list(words);
+  const exceptions = except ? list(except) : [];
   const exact = new Set(entries);
   const stems = entries.filter((word) => !/^([a-z₹]+|रु)$/.test(word));
   return (token: string | undefined) =>
-    token !== undefined && (exact.has(token) || stems.some((stem) => token.startsWith(stem)));
+    token !== undefined &&
+    !exceptions.some((word) => token.startsWith(word)) &&
+    (exact.has(token) || stems.some((stem) => token.startsWith(stem)));
 }
 
 const isRupee = matcher('₹ rs inr रु rupee rupees रुपये रुपए रुपया रुपय रूपये रूपए ரூபா ரூவா ரூ రూపాయ రూ');
@@ -24,7 +27,7 @@ const isPaise = matcher('paise paisa पैसे पैसा பைசா ప�
 const isDay = matcher('day days दिन நாள் நாட்கள் రోజు');
 const isUnit = {
   kg: matcher('kg kgs kilo kilos kilogram kilograms किलो केजी கிலோ கேஜி కిలో కేజీ'),
-  litre: matcher('l ltr litre litres liter liters लीटर லிட்டர் లీటర్'),
+  litre: matcher('l ltr litre litres liter liters लीटर லிட்டர் లీటర్ లీటరు'),
   piece: matcher('pc pcs piece pieces पीस नग பீஸ் துண்டு పీస్'),
 };
 const isDeliveryLabel = matcher(
@@ -32,7 +35,11 @@ const isDeliveryLabel = matcher(
     'డెలివరీ ఛార్జ్ చార్జ్ రవాణా',
 );
 const isTotalLabel = matcher('total कुल टोटल மொத்தம் டோட்டல் మొత్తం టోటల్');
-const isCredit = matcher('credit उधार क्रेडिट கடன் கிரெடிட் అప్పు అరువు ఉద్దెర క్రెడిట్');
+const isCredit = matcher(
+  'credit उधार क्रेडिट கடன் கிரெடிட் అప్పు అరువు ఉద్దెర క్రెడిట్',
+  // "at that time"
+  'అప్పుడు',
+);
 const isPayment = matcher('payment पेमेंट பேமெண்ட் పేమెంట్');
 const isFree = matcher('free मुफ्त फ्री இலவச ஃப்ரீ ఫ్రీ ఉచిత');
 const isRelativeDay = matcher(
@@ -45,6 +52,8 @@ const isOtherOffer = matcher(
     'दूसरा दूसरी दूसरे किसी अन्य सस्ता सस्ती सस्ते बेहतर बाज़ार मार्केट ऑफर ऑफ़र मिल ' +
     'வேற வேறு வேறொரு மற்ற இன்னொரு இன்னொருத்த மலிவ மார்க்கெட் ஆஃபர் கிடைக்க கிடைச்ச ' +
     'వేరే వేరొక ఇంకో ఇంకొక మరో మరొక ఇతర చౌక మార్కెట్ ఆఫర్ దొరుకు దొరికి తక్కువకే తక్కువకు',
+  // "and"
+  'மற்றும்',
 );
 
 /** Words after "one" (or एक, ஒரு, ఒక) that show it means "a", not a price. */
@@ -91,7 +100,7 @@ const WEEKDAYS = [
   'thursday गुरुवार बृहस्पतिवार வியாழ గురువారం',
   'friday शुक्रवार வெள்ளி శుక్రవారం',
   'saturday शनिवार சனிக் శనివారం',
-].map(matcher);
+].map((names) => matcher(names));
 
 /**
  * Latin-letter words allowed in a Hindi, Tamil or Telugu sentence. Any other could be a number that
@@ -427,10 +436,12 @@ export function checkWording(
 
   const tokens = markItems(tokenize(rest), request, language);
   const word = (i: number) => tokens[i]?.text;
-  if (
-    language !== 'en-IN' &&
-    tokens.some((t) => /^[a-z]+$/.test(t.text) && !LATIN_IN_INDIC.has(t.text))
-  ) {
+  // The supplier's own name for the quality may be said back. Digits in it are still checked.
+  const offeredQuality = new Set(
+    offer?.items.flatMap((item) => tokenize(item.qualityOffered ?? '')) ?? [],
+  );
+  const mayBeLatin = (text: string) => LATIN_IN_INDIC.has(text) || offeredQuality.has(text);
+  if (language !== 'en-IN' && tokens.some((t) => /^[a-z]+$/.test(t.text) && !mayBeLatin(t.text))) {
     return false;
   }
   const read = readNumbers(tokens);
