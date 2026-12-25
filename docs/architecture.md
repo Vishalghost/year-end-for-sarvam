@@ -62,6 +62,8 @@ simulate(persona, state, move, request, seed): { state; text: string; english: s
 
 ### `src/server/sarvam/index.ts`
 
+Create one per server process, and run one process per ledger file: rate limits and the spend total live in memory.
+
 ```ts
 loadConfig(env): SarvamConfig
 createSarvam(config, deps?): {
@@ -72,5 +74,6 @@ createSarvam(config, deps?): {
   speak(text, options: { language: Language; voice: string; signal? }): AsyncIterable<Buffer>;  // linear16, 16 kHz, mono
   toEnglish(text, from: Language): Promise<string>;
   spent(): number;
+  spentToday(): number;  // since midnight in India
 }
 ```
