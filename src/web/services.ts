@@ -4,6 +4,7 @@ import { startMicrophone, type StartMicrophone } from './audio/capture';
 import { createPlayer, type Player } from './audio/player';
 import type { BhavClient } from './data/client';
 import { createExampleClient } from './data/example';
+import { createLiveClient } from './data/live';
 
 export interface Services {
   /** For real sessions. */
@@ -14,10 +15,15 @@ export interface Services {
   createPlayer: () => Player;
 }
 
-export function defaultServices(): Services {
+/** Without a server the example stands in for the live client, and the screens say so. */
+export function defaultServices(hasServer: boolean): Services {
   const example = createExampleClient();
-  // Until the server exists, the example client stands in for the live one.
-  return { live: example, example, startMicrophone, createPlayer: () => createPlayer() };
+  return {
+    live: hasServer ? createLiveClient() : example,
+    example,
+    startMicrophone,
+    createPlayer: () => createPlayer(),
+  };
 }
 
 export const ServicesContext = createContext<Services | null>(null);

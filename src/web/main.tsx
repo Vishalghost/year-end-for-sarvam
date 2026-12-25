@@ -6,9 +6,10 @@ import './styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { serverIsThere } from './data/live';
 import { defaultServices, ServicesContext } from './services';
 
-const services = defaultServices();
+const services = defaultServices(await serverIsThere());
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

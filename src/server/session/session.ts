@@ -1,7 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { simulatedSuppliers } from '../../dialogue';
 import { rankOffers } from '../../engine';
-import type { BuyRequest, Language, SessionView } from '../../shared/types';
+import type { BuyRequest, SessionView } from '../../shared/types';
 import type { NewRequest, NewSupplier, SupplierEvent } from '../../shared/wire';
 import type { Sarvam } from '../sarvam';
 import type { Call, CallContext } from './call';
@@ -105,6 +105,11 @@ export class Session {
     return this.calls.every((call) => call.over);
   }
 
+  /** Somebody is still talking, or has yet to join. */
+  get busy(): boolean {
+    return this.calls.some((call) => call.status === 'talking' || call.status === 'waiting');
+  }
+
   seat(token: string): HumanSeat | undefined {
     return this.seats.get(token);
   }
@@ -166,10 +171,6 @@ export class Session {
       chosenSupplierId: this.chosenSupplierId,
       example: false,
     };
-  }
-
-  languageOf(token: string): Language | undefined {
-    return this.seats.get(token)?.call.supplier.language;
   }
 
   private bestTotalExcept(id: string): number | null {

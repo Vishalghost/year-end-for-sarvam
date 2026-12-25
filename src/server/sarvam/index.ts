@@ -26,7 +26,8 @@ export type { ChatMessage, ChatOptions } from './chat';
 export type { CreateSocket, Listener, SocketLike } from './listen';
 
 export interface Sarvam {
-  listen(options: ListenOptions & { language: Language }): Listener;
+  /** `auto` detects the language. */
+  listen(options: ListenOptions & { language: Language | 'auto' }): Listener;
   chat(messages: ChatMessage[], options: ChatOptions): Promise<string>;
   chatJson(messages: ChatMessage[], schema: object, options: ChatOptions): Promise<string>;
   /** linear16, 16 kHz, mono, in whole samples. */

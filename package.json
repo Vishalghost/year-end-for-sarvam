@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:server": "tsx watch --env-file=.env src/server/main.ts",
+    "start": "tsx src/server/main.ts",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "lint": "eslint .",

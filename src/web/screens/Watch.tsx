@@ -65,6 +65,10 @@ export function Watch({ sessionId }: { sessionId: string }) {
     setRun((n) => n + 1);
   };
 
+  const stop = () => {
+    if (window.confirm('End every call and order nothing?')) client.leaveSession(sessionId);
+  };
+
   const stopListening = () => {
     audio.current?.();
     audio.current = null;
@@ -203,6 +207,13 @@ export function Watch({ sessionId }: { sessionId: string }) {
         </section>
       )}
       {chosen && <Summary view={view} />}
+      {!view.example && !chosen && !noDeal && (
+        <p>
+          <button type="button" className="link" onClick={stop}>
+            Stop and order nothing
+          </button>
+        </p>
+      )}
       {/* Offers come first once every call has finished. */}
       {active ? [calls, offers] : [offers, calls]}
       <p className="visually-hidden" aria-live="polite">

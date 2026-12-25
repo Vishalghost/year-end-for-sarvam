@@ -31,7 +31,7 @@ export function FieldError({ id, message }: { id: string; message: string | unde
 export function BusyNotice() {
   return (
     <p className="notice problem" role="alert">
-      Someone else is using Bhav. <a href="#/s/example">Watch an example</a>
+      Bhav is busy, or has reached today’s limit. <a href="#/s/example">Watch an example</a>
     </p>
   );
 }
