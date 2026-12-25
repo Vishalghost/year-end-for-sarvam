@@ -97,3 +97,11 @@ createSarvam(config, deps?): {
 - An approval is refused while the supplier has said something that is not answered yet.
 - No voice is bought for a call nobody is listening to.
 - Simulated suppliers' prices come from fixed demo prices, or for other goods from the model's guess. Neither sees the owner's limit.
+
+## `src/server/http`
+
+- `hub.ts` holds sessions, invites and limits: daily credits, live sessions, and uses per visitor per hour. All in memory.
+- `server.ts` serves the built app, `/api/*` (JSON) and `/ws/*`: `session/:id` (owner), `listen/:id/:supplier`, `supplier/:token`, `capture`. Binary messages are linear16, 16 kHz, mono.
+- Ids and tokens are random, and whoever holds one may use it. They stop working when the session is forgotten.
+- With no owner's screen open for 30 seconds the calls end, so an abandoned tab stops spending.
+- Run one process only: limits and spending are held in memory.

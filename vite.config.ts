@@ -3,6 +3,8 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react()],
+  // Fonts as files, not data: URLs, which the server's security policy blocks.
+  build: { assetsInlineLimit: 0 },
   server: {
     // The page and the server look like one site, as they are once built.
     proxy: {
