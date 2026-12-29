@@ -1,5 +1,7 @@
 # Bhav
 
+**Try it:** https://bhav-0mm1.onrender.com (the first visit can be slow while the server wakes up)
+
 Bhav is a voice AI that bargains for a kirana (small grocery) shop. The owner says what they need, and Bhav talks to three suppliers at once. The calls run in the browser, not over the phone network. It speaks Hindi, Tamil, Telugu or English, depending on the supplier, and stays within the owner's price limits. The owner then approves one offer, and Bhav confirms it with that supplier. No payment is taken.
 
 Some suppliers are simulated, and the app labels them as simulated. A real person can also join a call from a link.
