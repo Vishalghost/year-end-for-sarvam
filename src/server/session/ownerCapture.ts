@@ -16,7 +16,8 @@ export async function draftFromText(
 ): Promise<SpokenDraft> {
   if (!heard.trim()) return EMPTY;
   const { messages, schema } = ownerPrompt({ heard, today });
-  const draft = parseOwnerRequest(await sarvam.chatJson(messages, schema, { maxTokens: 900 }));
+  const reply = await sarvam.chatJson(messages, schema, { maxTokens: 900 });
+  const draft = parseOwnerRequest(reply, heard);
   if (!draft) return EMPTY;
   return {
     items: draft.items.map(({ name, quantity, unit, quality, maxPricePaise }) => ({
