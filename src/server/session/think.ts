@@ -1,11 +1,13 @@
 /* The two model calls of a turn. Neither can fail a call: each has a safe fallback. */
-import { fallbackText, parseUnderstood, understandPrompt, wordPrompt } from '../../dialogue';
+import { dropEchoes, fallbackText, parseUnderstood, understandPrompt, wordPrompt } from '../../dialogue';
 import { checkWording } from '../../engine';
 import type { Language, Move, PublicRequest, Understood } from '../../shared/types';
-import type { Sarvam } from '../sarvam';
+import { SarvamError, type Sarvam } from '../sarvam';
 
 /** Longest wait for the model to word a move before the prewritten sentence is used. */
 const WORDING_TIMEOUT_MS = 2500;
+/** Three items take about 170. A runaway reply is stopped early, so that trying again is quick. */
+const UNDERSTAND_TOKENS = 350;
 
 /**
  * Always the prewritten sentence. The greeting must say that Bhav is an AI, and a read-back or an
@@ -19,16 +21,7 @@ const FIXED: ReadonlySet<Move['type']> = new Set([
   'confirm-order',
 ]);
 
-const NOTHING: Understood = {
-  items: [],
-  deliveryChargePaise: null,
-  deliveryDate: null,
-  creditDays: null,
-  answer: null,
-  asks: null,
-  wantsToEnd: false,
-};
-
+/** null if the model gave no usable answer: Bhav then asks again, which is the honest thing to do. */
 export async function understand(
   sarvam: Sarvam,
   input: {
@@ -39,14 +32,19 @@ export async function understand(
     today: string;
   },
   signal: AbortSignal,
-): Promise<Understood> {
+): Promise<Understood | null> {
   const { messages, schema } = understandPrompt(input);
   try {
-    const reply = await sarvam.chatJson(messages, schema, { maxTokens: 600, signal });
-    return parseUnderstood(reply, input.request) ?? NOTHING;
+    const ask = () => sarvam.chatJson(messages, schema, { maxTokens: UNDERSTAND_TOKENS, signal });
+    // Now and then the model fills the reply with blank lines. The same request then works.
+    const reply = await ask().catch((error: unknown) => {
+      if (error instanceof SarvamError && error.kind === 'truncated') return ask();
+      throw error;
+    });
+    const understood = parseUnderstood(reply, input.request);
+    return understood && dropEchoes(understood, input.lastMove, input.heard);
   } catch {
-    // Nothing understood makes Bhav ask again, which is the honest thing to do.
-    return NOTHING;
+    return null;
   }
 }
 

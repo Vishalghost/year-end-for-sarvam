@@ -262,6 +262,8 @@ export function createHttpServer({ hub, today, webRoot, trustProxy }: ServerOpti
         if (message.type === 'join') {
           connect();
           call.join();
+          // A page that comes back to a running call has nothing else to tell it that it is in.
+          send(socket, { type: 'view', view: call.supplierView() });
         } else if (message.type === 'text') call.heard(message.text);
         else call.leave();
       },

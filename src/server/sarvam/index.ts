@@ -35,6 +35,8 @@ export interface Sarvam {
   toEnglish(text: string, from: Language): Promise<string>;
   /** Credits recorded in the ledger, over all time. */
   spent(): number;
+  /** Credits left before the total cap. */
+  creditsLeft(): number;
   /** Credits recorded since midnight in India. */
   spentToday(): number;
 }
@@ -65,6 +67,7 @@ export function createSarvam(config: SarvamConfig, deps: SarvamDeps = {}): Sarva
     speak: (text, options) => speak(core, text, options),
     toEnglish: (text, from) => translateToEnglish(core, timeout, text, from),
     spent: () => ledger.spent(),
+    creditsLeft: () => ledger.left(),
     spentToday: () => ledger.spentToday(),
   };
 }

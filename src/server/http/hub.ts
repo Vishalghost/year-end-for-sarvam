@@ -249,7 +249,10 @@ export class Hub {
   }
 
   private affords(credits: number): boolean {
-    return this.sarvam.spentToday() + credits <= this.limits.dailyCredits;
+    return (
+      this.sarvam.spentToday() + credits <= this.limits.dailyCredits &&
+      this.sarvam.creditsLeft() >= credits
+    );
   }
 
   /** Counts one use, or refuses it. */

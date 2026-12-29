@@ -56,6 +56,7 @@ export function fakeSarvam(thinkMs = 500) {
     toEnglish: vi.fn(async () => 'in English'),
     spent: () => 0,
     spentToday: () => 0,
+    creditsLeft: () => 300,
   } satisfies Sarvam;
   return { sarvam: sarvam as Sarvam & typeof sarvam, prompts, spoken, stt: () => handlers! };
 }

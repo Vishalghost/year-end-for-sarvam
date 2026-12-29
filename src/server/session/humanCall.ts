@@ -10,6 +10,7 @@ import type { Supplier } from '../../shared/types';
 import type { Turn } from '../../shared/wire';
 import type { Listener } from '../sarvam';
 import { Call, type CallContext, type Decision } from './call';
+import { Pace } from './pace';
 import { understand, wordMove } from './think';
 import { playSpeech, VOICES, type AudioOut } from './voice';
 
@@ -18,9 +19,18 @@ export const SILENCE_MS = 12_000;
 /** How long to wait for the end of a sentence that has started. */
 export const UNFINISHED_MS = 5000;
 const MAX_TEXT = 500;
+/** Far more than a call needs; it stops a page that floods the call. */
+const MAX_CAPTIONS = 150;
+const MAX_REOPENS = 3;
+const REOPEN_MS = 500;
 
 export class HumanCall extends Call {
-  private out: AudioOut | null = null;
+  /** The supplier's own pages: usually one, two for a moment after a reload. */
+  private readonly supplierOuts = new Set<AudioOut>();
+  private readonly pace = new Pace();
+  private reopened = 0;
+  /** The greeting says that Bhav is an AI, so it is always heard to the end. */
+  private greeting = false;
   private listener: Listener | null = null;
   private turn: Turn = 'listening';
   /** What the supplier said that has not been answered yet. */
@@ -30,6 +40,7 @@ export class HumanCall extends Call {
   private midSentence = false;
   /** The read-back was interrupted, so a yes cannot be a yes to all of it. */
   private readBackCut = false;
+  private disposed = false;
   private work = new AbortController();
   private timer: NodeJS.Timeout | undefined;
 
@@ -47,27 +58,36 @@ export class HumanCall extends Call {
 
   /** The supplier's own browser. */
   connect(out: AudioOut): () => void {
-    this.out = out;
-    return () => {
-      if (this.out === out) this.out = null;
-    };
+    this.supplierOuts.add(out);
+    return () => this.supplierOuts.delete(out);
   }
 
   join(): void {
     if (this.status !== 'waiting' || this.listener) return;
+    this.openListener();
+    void this.act({ type: 'start' });
+  }
+
+  private openListener(): void {
     this.listener = this.context.sarvam.listen({
       language: this.supplier.language,
       onSpeechStart: () => {},
       onPartial: () => this.speechStarted(),
       onFinal: (text) => this.heard(text),
-      // Typing still works without it.
-      onError: () => (this.listener = null),
+      onError: () => {
+        this.listener = null;
+        // After that, typing still works.
+        if (this.over || this.reopened >= MAX_REOPENS) return;
+        this.reopened += 1;
+        setTimeout(() => {
+          if (!this.over && !this.listener && !this.disposed) this.openListener();
+        }, REOPEN_MS);
+      },
     });
-    void this.act({ type: 'start' });
   }
 
   audio(pcm: Buffer): void {
-    if (this.over) return;
+    if (this.over || !this.pace.allows(pcm.length)) return;
     this.listener?.send(pcm);
     // The owner hears one side at a time: both at once would queue up behind each other.
     if (!this.speakingNow) for (const out of this.ownerOuts) out.play(pcm);
@@ -76,11 +96,12 @@ export class HumanCall extends Call {
   heard(text: string): void {
     const clean = text.trim().slice(0, MAX_TEXT);
     if (!clean || this.over || this.status === 'waiting') return;
+    if (this.captions.length >= MAX_CAPTIONS) return;
     this.midSentence = false;
-    this.interrupt();
+    if (!this.greeting) this.interrupt();
     this.unanswered = `${this.unanswered} ${clean}`.trim().slice(-2 * MAX_TEXT);
     this.caption('supplier', { text: clean, english: this.englishOf(clean) });
-    void this.answer();
+    if (!this.greeting) void this.answer();
   }
 
   leave(): void {
@@ -104,6 +125,7 @@ export class HumanCall extends Call {
   }
 
   dispose(): void {
+    this.disposed = true;
     this.work.abort();
     clearTimeout(this.timer);
     this.listener?.close();
@@ -123,8 +145,13 @@ export class HumanCall extends Call {
   private speechStarted(): void {
     if (this.over || this.status === 'waiting') return;
     this.midSentence = true;
+    if (this.greeting) return;
     // While thinking, the finished sentence restarts the turn; while speaking, Bhav stops at once.
     if (this.speakingNow) this.interrupt();
+    this.waitForTheRest();
+  }
+
+  private waitForTheRest(): void {
     this.after(UNFINISHED_MS, () => {
       this.midSentence = false;
       if (this.unanswered) void this.answer();
@@ -135,6 +162,7 @@ export class HumanCall extends Call {
   private interrupt(): void {
     this.work.abort();
     this.speakingNow = false;
+    this.greeting = false;
     clearTimeout(this.timer);
     this.setTurn('listening');
   }
@@ -179,8 +207,10 @@ export class HumanCall extends Call {
       signal,
     );
     if (signal.aborted) return;
-    if (this.readBackCut && understood.answer === 'yes') understood.answer = null;
-    const decision = this.decide({ type: 'heard', understood });
+    if (this.readBackCut && understood?.answer === 'yes') understood.answer = null;
+    const decision = this.decide(
+      understood ? { type: 'heard', understood } : { type: 'misheard' },
+    );
     if (!decision) {
       this.unanswered = '';
       this.rest();
@@ -221,6 +251,7 @@ export class HumanCall extends Call {
 
     this.readBackCut = move.type === 'read-back';
     this.speakingNow = true;
+    this.greeting = move.type === 'greet';
     this.setTurn('speaking');
     this.caption('bhav', line);
     await playSpeech(
@@ -232,11 +263,15 @@ export class HumanCall extends Call {
     if (signal.aborted) return;
     this.speakingNow = false;
     this.readBackCut = false;
+    const spokenOver = this.greeting;
+    this.greeting = false;
+    if (spokenOver && this.unanswered && !this.midSentence) return void this.answer();
     this.rest();
+    if (spokenOver && this.midSentence) this.waitForTheRest();
   }
 
   private outs(): AudioOut[] {
-    return this.out ? [this.out, ...this.ownerOuts] : [...this.ownerOuts];
+    return [...this.supplierOuts, ...this.ownerOuts];
   }
 
   private rest(): void {

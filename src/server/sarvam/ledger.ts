@@ -63,6 +63,11 @@ export class Ledger {
     return this.total;
   }
 
+  /** What may still be spent before the cap. */
+  left(): number {
+    return Math.max(0, this.cap - this.total);
+  }
+
   /** Spending reserved during the current calendar day in India. */
   spentToday(): number {
     return this.days.get(indianDay(Date.now())) ?? 0;

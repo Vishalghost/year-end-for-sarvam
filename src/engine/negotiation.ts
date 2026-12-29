@@ -20,6 +20,8 @@ import {
 export type EngineEvent =
   | { type: 'start' }
   | { type: 'heard'; understood: Understood }
+  /** They said something, but it could not be understood at all. */
+  | { type: 'misheard' }
   | { type: 'silence' }
   | { type: 'supplier-left' }
   /** The call has run as long as it may. */
@@ -398,6 +400,23 @@ function record(
   return snapshot(state) !== before;
 }
 
+const NOTHING: Understood = {
+  items: [],
+  deliveryChargePaise: null,
+  deliveryDate: null,
+  creditDays: null,
+  answer: null,
+  asks: null,
+  wantsToEnd: false,
+};
+
+/** Takes an agreed offer off the table until the supplier says yes to it again. */
+function reconfirm(state: Negotiation): Move {
+  state.status = 'talking';
+  state.offer = agreedOffer(state);
+  return { type: 'read-back', offer: structuredClone(state.offer) };
+}
+
 function hear(state: Negotiation, raw: Understood, context: Context): Move {
   const heard = sanitize(raw);
   const sideAsk =
@@ -415,6 +434,8 @@ function hear(state: Negotiation, raw: Understood, context: Context): Move {
 
   if (state.status === 'offer-ready') {
     if (!changed && answer !== 'no') {
+      // It may be a withdrawal or only a goodbye, so they are asked.
+      if (heard.wantsToEnd && answer !== 'yes') return reconfirm(state);
       if (!sideAsk) return { type: 'hold-for-owner' };
     } else {
       state.status = 'talking';
@@ -511,6 +532,7 @@ export function next(
       draft.pending = null;
       return spoken(draft, { type: 'confirm-order', offer: structuredClone(draft.offer) });
     case 'silence':
+    case 'misheard':
     case 'heard': {
       if (draft.status === 'waiting') return unchanged();
       // A supplier on hold is expected to be quiet.
@@ -527,7 +549,12 @@ export function next(
             : refresh(draft, draft.pending ?? draft.lastMove!, context);
       } else {
         draft.silences = 0;
-        move = hear(draft, event.understood, context);
+        move =
+          event.type === 'heard'
+            ? hear(draft, event.understood, context)
+            : draft.status === 'offer-ready'
+              ? reconfirm(draft)
+              : hear(draft, NOTHING, context);
       }
       const resting = move.type === 'end' || (draft.status as CallStatus) === 'offer-ready';
       if (draft.turns >= MAX_TURNS && !resting) move = end(draft, 'too-long');

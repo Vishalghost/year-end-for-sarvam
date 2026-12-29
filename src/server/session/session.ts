@@ -174,8 +174,11 @@ export class Session {
   }
 
   private bestTotalExcept(id: string): number | null {
+    const isPerson = this.call(id)?.supplier.kind === 'human';
     const totals = this.calls
       .filter((call) => call.supplier.id !== id)
+      // A real person is never told of a "lower quote" that a simulated supplier made up.
+      .filter((call) => call.supplier.kind === 'human' || !isPerson)
       .map((call) => call.completeTotalPaise())
       .filter((total) => total !== null);
     return totals.length > 0 ? Math.min(...totals) : null;

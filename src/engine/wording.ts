@@ -48,12 +48,18 @@ const isRelativeDay = matcher(
 
 const isOtherOffer = matcher(
   'another other others else elsewhere someone somebody anyone cheaper better competitor ' +
-    'competitors competing rival market offered offering quoted quoting getting ' +
+    'competitors competing rival next nearby market offered offering quoted quoting getting ' +
     'दूसरा दूसरी दूसरे किसी अन्य सस्ता सस्ती सस्ते बेहतर बाज़ार मार्केट ऑफर ऑफ़र मिल ' +
     'வேற வேறு வேறொரு மற்ற இன்னொரு இன்னொருத்த மலிவ மார்க்கெட் ஆஃபர் கிடைக்க கிடைச்ச ' +
     'వేరే వేరొక ఇంకో ఇంకొక మరో మరొక ఇతర చౌక మార్కెట్ ఆఫర్ దొరుకు దొరికి తక్కువకే తక్కువకు',
   // "and"
   'மற்றும்',
+);
+
+/** Only the prewritten order may say that anything is settled. */
+const isSettled = matcher(
+  'confirm confirmed confirms confirming confirmation booked finalised finalized accepted ' +
+    'कन्फ़र्म कन्फर्म पक्का கன்ஃபர்ம் கன்பார்ம் உறுதி కన్ఫర్మ్ ఖరారు',
 );
 
 /** Words after "one" (or एक, ஒரு, ఒక) that show it means "a", not a price. */
@@ -459,6 +465,7 @@ export function checkWording(
       return false;
     }
   }
+  if (!offer && tokens.some((t) => isSettled(t.text))) return false;
   const mayClaimOffer = move.type === 'counter' && move.betterOfferExists;
   if (!mayClaimOffer && tokens.some((t) => isOtherOffer(t.text))) return false;
 

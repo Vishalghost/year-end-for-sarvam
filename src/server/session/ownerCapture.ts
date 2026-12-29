@@ -2,6 +2,7 @@
 import { ownerPrompt, parseOwnerRequest } from '../../dialogue';
 import type { SpokenDraft } from '../../shared/wire';
 import type { Sarvam } from '../sarvam';
+import { Pace } from './pace';
 
 const EMPTY: SpokenDraft = { items: [], deliverBy: null, creditDaysWanted: null };
 /** Longest wait for the last words after the owner has tapped "done". */
@@ -41,6 +42,7 @@ export function captureOwner(sarvam: Sarvam, today: () => string): OwnerCapture 
   let partial = '';
   let failed = false;
   let settled = () => {};
+  const pace = new Pace();
   const listener = sarvam.listen({
     language: 'auto',
     onSpeechStart: () => {},
@@ -56,7 +58,9 @@ export function captureOwner(sarvam: Sarvam, today: () => string): OwnerCapture 
     },
   });
   return {
-    audio: (pcm) => listener.send(pcm),
+    audio: (pcm) => {
+      if (pace.allows(pcm.length)) listener.send(pcm);
+    },
     cancel: () => listener.close(),
     async finish() {
       // Silence makes the service close the last sentence.
