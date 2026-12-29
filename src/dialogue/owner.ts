@@ -119,10 +119,21 @@ const replyShape = z.object({
   creditDays: days,
 });
 
-/** Fills in a limit the model missed. A price it called a total needs a unit in the owner's words. */
+/** No kirana goods cost less than this per kilo, litre or piece when bought in bulk. */
+const TOO_CHEAP_RUPEES = 10;
+
+/**
+ * Fills in a limit the model missed. The model often calls "50 kg under 135" a total. Without a unit
+ * in the owner's words, that is only overruled when a total would make the goods absurdly cheap.
+ */
 function withSaidPrice(item: OwnerDraftItem, said: SaidPrice | undefined): OwnerDraftItem {
   if (!said || item.maxPricePaise !== null || item.needsPackSize) return item;
-  const unitFits = said.unit === null ? !item.priceUnclear : said.unit === (item.unit ?? said.unit);
+  const cannotBeTotal =
+    item.quantity !== null && said.rupees / item.quantity < TOO_CHEAP_RUPEES && item.quantity > 1;
+  const unitFits =
+    said.unit === null
+      ? !item.priceUnclear || cannotBeTotal
+      : said.unit === (item.unit ?? said.unit);
   if (!unitFits) return item;
   const maxPricePaise = toPaise(said.rupees) || null;
   return { ...item, unit: item.unit ?? said.unit, maxPricePaise, priceUnclear: false };

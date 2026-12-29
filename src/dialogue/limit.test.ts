@@ -59,9 +59,11 @@ describe('the price limit when the model leaves it out', () => {
     expect(limits('rice', { ...rice, maxPriceRupees: '60', priceUnit: 'kg' })).toEqual([6000]);
   });
 
-  it('believes "total" unless the owner said a unit', () => {
-    const total = { ...rice, maxPriceRupees: 60, priceUnit: 'total' };
-    expect(limits('50 kg rice 60 rupees', total)).toEqual([null]);
-    expect(limits('50 kg rice under 60 rupees a kilo', total)).toEqual([6000]);
+  it('overrules "total" only when a unit was said or a total makes no sense', () => {
+    const total = (rupees: number) => ({ ...rice, maxPriceRupees: rupees, priceUnit: 'total' });
+    expect(limits('50 kg rice under 60 rupees a kilo', total(60))).toEqual([6000]);
+    expect(limits('50 kg toor dal under 135, by Friday', total(135))).toEqual([13500]);
+    expect(limits('50 kg rice under 3000 rupees', total(3000))).toEqual([null]);
+    expect(limits('50 kg rice, 60 rupees for everything', total(60))).toEqual([null]);
   });
 });
