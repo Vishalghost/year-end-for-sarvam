@@ -6,6 +6,7 @@ import { lookupGood } from './goods';
 import { pricesSaid, type SaidPrice } from './limit';
 import { asData, dayNotes, type ChatMessage } from './prompts';
 import { amount, array, days, nullable, object, readJson, text, toPaise } from './schema';
+import { checkedDate } from './weekday';
 
 export interface OwnerDraftItem {
   /** English name. */
@@ -171,7 +172,7 @@ function toDraftItem(entry: unknown): OwnerDraftItem | null {
   };
 }
 
-export function parseOwnerRequest(json: string, heard = ''): OwnerDraft | null {
+export function parseOwnerRequest(json: string, heard = '', today = ''): OwnerDraft | null {
   const raw = readJson(json);
   if (typeof raw !== 'object' || raw === null) return null;
   const reply = replyShape.safeParse(raw);
@@ -181,7 +182,8 @@ export function parseOwnerRequest(json: string, heard = ''): OwnerDraft | null {
   const said = pricesSaid(heard, understood.length);
   const items = understood.map((item, index) => withSaidPrice(item, said?.[index]));
   const { deliveryDate, creditDays } = reply.data;
-  const deliverBy = deliveryDate && isDate(deliveryDate) ? deliveryDate : null;
+  const dated = deliveryDate && isDate(deliveryDate) ? deliveryDate : null;
+  const deliverBy = isDate(today) ? checkedDate(dated, heard, today) : dated;
   if (items.length === 0 && deliverBy === null && creditDays === null) return null;
 
   return {

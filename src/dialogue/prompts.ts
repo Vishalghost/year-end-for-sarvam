@@ -23,11 +23,11 @@ export function asData(tag: string, text: string): string {
 
 export function dayNotes(today: string): string {
   if (!isDate(today)) return `Today is ${today} (India).`;
-  const weekday = new Date(`${today}T00:00:00Z`).toLocaleDateString('en-US', {
-    weekday: 'long',
-    timeZone: 'UTC',
-  });
-  return `Today is ${weekday} ${today} (India); tomorrow ${addDays(today, 1)}; day after ${addDays(today, 2)}.`;
+  const named = (date: string) =>
+    `${new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })} ${date}`;
+  // Models get weekday sums wrong, so each coming day is spelled out.
+  const coming = [1, 2, 3, 4, 5, 6, 7].map((days) => named(addDays(today, days)));
+  return `Today is ${named(today)} (India); tomorrow ${addDays(today, 1)}; day after ${addDays(today, 2)}. Coming days: ${coming.join(', ')}.`;
 }
 
 function describeLastMove(move: Move | null, deliverBy: string): string {
