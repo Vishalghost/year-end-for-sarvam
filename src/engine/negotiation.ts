@@ -475,7 +475,9 @@ function hear(state: Negotiation, raw: Understood, context: Context): Move {
     state.readBackFails += 1;
     if (state.readBackFails >= MAX_READ_BACK_FAILS) return end(state, 'no-deal');
   }
-  if (!changed && answer === null && state.pending?.type === 'counter') {
+  // Saying their own price again is an answer: no. The same counter is not repeated then.
+  const heldFirm = heard.items.some(mentionsPrice);
+  if (!changed && answer === null && !heldFirm && state.pending?.type === 'counter') {
     state.stalls += 1;
     if (state.stalls < MAX_STALLS) return refresh(state, state.pending, context);
   }

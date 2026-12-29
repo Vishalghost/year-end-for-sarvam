@@ -62,6 +62,27 @@ describe('supplier withdraws while on hold', () => {
   });
 });
 
+describe('a supplier who repeats their price', () => {
+  it('is not asked for the same counter again', () => {
+    let state = next(createNegotiation(request), { type: 'start' }, context).state;
+    const price = {
+      items: [
+        { itemId: 'item-1', available: true, pricePaise: 13_900, priceFor: 'unit' as const, quality: null, qualityMatches: null },
+      ],
+    };
+    const hear = (u: Partial<Understood>) => {
+      const result = next(state, { type: 'heard', understood: { ...nothing, ...u } }, context);
+      state = result.state;
+      return result.move;
+    };
+    const first = hear({ ...price, deliveryChargePaise: 0, deliveryDate: '2026-12-28', creditDays: 0 });
+    const second = hear(price);
+    expect(first.type).toBe('counter');
+    expect(second.type).toBe('counter');
+    expect(second).not.toEqual(first);
+  });
+});
+
 describe('wording check', () => {
   const pub = toPublicRequest(request);
   const counter: Move = {

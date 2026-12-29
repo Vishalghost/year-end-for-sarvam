@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: bhav
+    runtime: node
+    region: singapore
+    plan: free
+    # tsx and vite are dev dependencies, and the server runs through tsx.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/status
+    # Sessions and spending are kept in memory, so there must be one instance only.
+    numInstances: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: SARVAM_API_KEY
+        sync: false
+      # The free plan forgets the spending record on every restart, so this is kept low.
+      - key: CREDIT_CAP
+        value: "100"
+      - key: DAILY_CREDIT_CAP
+        value: "100"
+      - key: SESSIONS_PER_HOUR
+        value: "20"
+      - key: TRUST_PROXY
+        value: "1"

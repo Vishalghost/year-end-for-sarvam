@@ -21,6 +21,12 @@ const FIXED: ReadonlySet<Move['type']> = new Set([
   'confirm-order',
 ]);
 
+/**
+ * Languages the model does not word. In a real Telugu call it added "and please send the goods",
+ * which the number check cannot catch.
+ */
+const UNREVIEWED: ReadonlySet<Language> = new Set(['te-IN']);
+
 /** null if the model gave no usable answer: Bhav then asks again, which is the honest thing to do. */
 export async function understand(
   sarvam: Sarvam,
@@ -64,7 +70,7 @@ export async function wordMove(
     text: fallbackText(move, request, language),
     english: fallbackText(move, request, 'en-IN'),
   });
-  if (FIXED.has(move.type)) return fixed();
+  if (FIXED.has(move.type) || UNREVIEWED.has(language)) return fixed();
   try {
     const text = await sarvam.chat(wordPrompt(input), {
       maxTokens: 200,

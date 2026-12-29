@@ -100,7 +100,7 @@ dist/               built web app (created by npm run build, served by the serve
 private/            gitignored runtime files such as the spend ledger
 ```
 
-Unit tests sit next to the code as `*.test.ts` files under `src/`. The `tests/` folder is empty.
+Unit tests sit next to the code as `*.test.ts` files under `src/`. `tests/` holds the tests from an independent review: spending limits, trick answers, dropped connections.
 
 ## Limitations
 
@@ -108,10 +108,10 @@ Unit tests sit next to the code as `*.test.ts` files under `src/`. The `tests/` 
 - **Simulated supplier prices are made up.** The demo prices in `src/dialogue/goods.ts` are not market data. For goods not in that list, the model guesses a usual price. Do not treat any simulated price as real.
 - **No real shopkeeper has tested Bhav.**
 - **No native speaker has reviewed the Hindi, Tamil or Telugu wording.** The model writes most of it, and the check catches numbers, dates and some unknown words, not wrong meaning.
-- **Telugu is beta.**
+- **Telugu is beta.** In a real call the model once added something nobody had agreed to, so in Telugu Bhav only uses prewritten sentences.
 - **Not tested on Safari, Firefox or real phones.**
 - **A persistent supplier can narrow the limit.** Bhav never says the limit, but the last counter is set 2% below it. A supplier who refuses every counter can work out roughly where the limit is. Bhav's answers do not give it away directly, but the number can be guessed.
 - **Speech and understanding can be wrong.** A mis-heard price is asked again when unclear, but a wrong price that sounds clear can get through to the owner's read-back. The owner must check the read-back before approving.
 - **State is in memory.** A restart loses all sessions. Only one process may run.
-- **Speed was measured on one computer only.** In a 20-line test over the four languages, Bhav's first sound came about 1.4 seconds after the end of the sentence. The slowest took 3.3 seconds. `npm run speed-test` repeats it.
+- **Speed was measured on one computer only.** In a 20-line test over the four languages, Bhav's first sound came about 1.4 seconds after the end of the sentence, and 3.3 seconds at worst. Four full test calls with AI-voiced suppliers gave the same 1.4 seconds. `npm run speed-test` repeats it.
 - **No accounts, no order history, no payment.** Bhav stops once it has confirmed the approved offer with the supplier.
